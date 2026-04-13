@@ -1,17 +1,30 @@
-//
-//  CashFlowApp.swift
-//  CashFlow
-//
-//  Created by Matteo Santarelli on 04/04/2026.
-//
-
 import SwiftUI
 
 @main
 struct CashFlowApp: App {
+    @StateObject private var viewModel = CashFlowViewModel()
+    @Environment(\.scenePhase) var scenePhase
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if !viewModel.isRegistered {
+                    RegistrationView().environmentObject(viewModel)
+                } else if !viewModel.isAuthenticated {
+                    LoginView().environmentObject(viewModel)
+                } else {
+                    MainTabView().environmentObject(viewModel)
+                }
+            }
+            // --- LOGICA CAMBIO TEMA ---
+            .preferredColorScheme(
+                viewModel.appTheme == 0 ? nil : (viewModel.appTheme == 1 ? .light : .dark)
+            )
+            .onChange(of: scenePhase) { newPhase in
+                if newPhase == .active {
+                    viewModel.processRecurrentTransactions()
+                }
+            }
         }
     }
 }
