@@ -9,128 +9,42 @@ class CashFlowViewModel: ObservableObject {
     @Published var transactions: [Transaction] = [] { didSet { saveData(); checkTransactionTrophies() } }
     @Published var currentUser: User? { didSet { saveUser() } }
     @Published var isAuthenticated: Bool = false
-    @Published var unlockedTrophyIDs: Set<String> = [] // Gestito manualmente da save/load
+    @Published var unlockedTrophyIDs: Set<String> = []
     
-    // Contatore per il trofeo "Visionario"
+    // MARK: - AppStorage (Settings & Stats)
     @AppStorage("statsViewsCount") var statsViewsCount: Int = 0
-    
-    // MARK: - AppStorage (Settings)
     @AppStorage("isRegistered") var isRegistered: Bool = false
-    
-    @AppStorage("useFaceID") var useFaceID: Bool = false {
-        didSet {
-            if useFaceID { unlockTrophy(id: "vault") }
-        }
-    }
-    
-    @AppStorage("appTheme") var appTheme: Int = 0 {
-        didSet {
-            unlockTrophy(id: "chameleon")
-        }
-    }
-    
     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = false
+    @AppStorage("useFaceID") var useFaceID: Bool = false { didSet { if useFaceID { unlockTrophy(id: "vault") } } }
+    @AppStorage("appTheme") var appTheme: Int = 0 { didSet { unlockTrophy(id: "chameleon") } }
     
+    // MARK: - Constants
     private let txKey = "SavedTransactions"
     private let userKey = "SavedUser"
     private let trophyKey = "SavedTrophies"
     
+    // MARK: - Initialization
     init() {
         loadData()
         processRecurrentTransactions()
     }
-    
-    // MARK: - Logica Trofei (Base)
-    func unlockTrophy(id: String) {
-        if !unlockedTrophyIDs.contains(id) {
-            unlockedTrophyIDs.insert(id)
-            saveTrophies() // Salva istantaneamente su disco
-            print("🏆 Trofeo sbloccato e salvato correttamente: \(id)")
-        }
-    }
-    
-    private func checkTransactionTrophies() {
-        guard !transactions.isEmpty else { return }
-        
-        // Pioniere (1 transazione)
-        unlockTrophy(id: "pioneer")
-        
-        // Abitudinario (100 transazioni)
-        if transactions.count >= 100 {
-            unlockTrophy(id: "regular")
-        }
-        
-        // Big Money (> 5000€)
-        if transactions.contains(where: { $0.amount >= 5000 }) {
-            unlockTrophy(id: "big_money")
-        }
-        
-        // Orologio Svizzero (3+ ricorrenti)
-        let recurrentCount = transactions.filter { $0.recurrence != .none && !$0.isAutomated }.count
-        if recurrentCount >= 3 {
-            unlockTrophy(id: "swiss_watch")
-        }
-        
-        // Predittore (Data futura)
-        if transactions.contains(where: { $0.date > Date() }) {
-            unlockTrophy(id: "predictor")
-        }
-    }
-    
-    // MARK: - Logica Progressi Trofei (Per la UI)
-    
-    func currentProgressValue(for trophyID: String) -> Int {
-        switch trophyID {
-        case "pioneer":
-            return transactions.isEmpty ? 0 : 1
-        case "regular":
-            return transactions.count
-        case "big_money":
-            return transactions.contains(where: { $0.amount >= 5000 }) ? 1 : 0
-        case "visionary":
-            return statsViewsCount
-        case "error":
-            return unlockedTrophyIDs.contains("error") ? 1 : 0
-        case "analyst":
-            return unlockedTrophyIDs.contains("analyst") ? 1 : 0
-        case "vault":
-            return useFaceID ? 1 : 0
-        case "chameleon":
-            return unlockedTrophyIDs.contains("chameleon") ? 1 : 0
-        case "swiss_watch":
-            return transactions.filter { $0.recurrence != .none && !$0.isAutomated }.count
-        case "predictor":
-            return transactions.contains(where: { $0.date > Date() }) ? 1 : 0
-        default:
-            return 0
-        }
-    }
+}
 
-    func progressPercentage(for trophy: Trophy) -> Double {
-        let current = Double(currentProgressValue(for: trophy.id))
-        let target = Double(trophy.targetValue)
-        return min(current / target, 1.0)
-    }
-    
-    // MARK: - Gestione Transazioni
+// MARK: - Gestione Transazioni & Ricorrenze
+extension CashFlowViewModel {
     func deleteTransaction(at offsets: IndexSet) {
         transactions.remove(atOffsets: offsets)
         unlockTrophy(id: "error")
     }
     
-    func trackStatsView() {
-        statsViewsCount += 1
-        if statsViewsCount >= 5 {
-            unlockTrophy(id: "visionary")
-        }
-    }
-
     func processRecurrentTransactions() {
         let now = Date()
         var newTransactions: [Transaction] = []
+        
         for i in 0..<transactions.count {
             let tx = transactions[i]
             guard tx.recurrence != .none && !tx.isAutomated else { continue }
+            
             var referenceDate = tx.lastGeneratedDate ?? tx.date
             while let nextDate = calculateNextDate(from: referenceDate, recurrence: tx.recurrence), nextDate <= now {
                 let autoTx = Transaction(title: tx.title, amount: tx.amount, date: nextDate, type: tx.type, category: tx.category, note: "Ricorrenza automatica", recurrence: .none, isAutomated: true)
@@ -139,6 +53,7 @@ class CashFlowViewModel: ObservableObject {
                 transactions[i].lastGeneratedDate = nextDate
             }
         }
+        
         if !newTransactions.isEmpty {
             transactions.append(contentsOf: newTransactions)
             transactions.sort(by: { $0.date > $1.date })
@@ -158,9 +73,10 @@ class CashFlowViewModel: ObservableObject {
         case .none: return nil
         }
     }
-    
-    // MARK: - Calcoli Dashboard & Stats (Filtrati)
-    
+}
+
+// MARK: - Calcoli Dashboard & Filtri
+extension CashFlowViewModel {
     func filteredTransactions(for filter: TimeFilter) -> [Transaction] {
         let calendar = Calendar.current
         let now = Date()
@@ -193,19 +109,60 @@ class CashFlowViewModel: ObservableObject {
             .sorted { $0.total > $1.total }
     }
     
-    // MARK: - Calcoli Generali (Senza Filtri)
-    var totalIncomesAllTime: Double { transactions.filter { $0.type == .income }.reduce(0) { $0 + $1.amount } }
-    var totalExpensesAllTime: Double { transactions.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount } }
-    var totalBalanceAllTime: Double { totalIncomesAllTime - totalExpensesAllTime }
-
     func formatCurrency(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.locale = Locale(identifier: "it_IT")
         return formatter.string(from: NSNumber(value: value)) ?? "€ 0,00"
     }
+}
 
-    // MARK: - Autenticazione & Reset
+// MARK: - Sistema Trofei
+extension CashFlowViewModel {
+    func unlockTrophy(id: String) {
+        if !unlockedTrophyIDs.contains(id) {
+            unlockedTrophyIDs.insert(id)
+            saveTrophies()
+        }
+    }
+    
+    func trackStatsView() {
+        statsViewsCount += 1
+        if statsViewsCount >= 5 { unlockTrophy(id: "visionary") }
+    }
+    
+    private func checkTransactionTrophies() {
+        guard !transactions.isEmpty else { return }
+        unlockTrophy(id: "pioneer")
+        if transactions.count >= 100 { unlockTrophy(id: "regular") }
+        if transactions.contains(where: { $0.amount >= 5000 }) { unlockTrophy(id: "big_money") }
+        
+        let recurrentCount = transactions.filter { $0.recurrence != .none && !$0.isAutomated }.count
+        if recurrentCount >= 3 { unlockTrophy(id: "swiss_watch") }
+        if transactions.contains(where: { $0.date > Date() }) { unlockTrophy(id: "predictor") }
+    }
+    
+    func currentProgressValue(for trophyID: String) -> Int {
+        switch trophyID {
+        case "pioneer": return transactions.isEmpty ? 0 : 1
+        case "regular": return transactions.count
+        case "big_money": return transactions.contains(where: { $0.amount >= 5000 }) ? 1 : 0
+        case "visionary": return statsViewsCount
+        case "vault": return useFaceID ? 1 : 0
+        case "swiss_watch": return transactions.filter { $0.recurrence != .none && !$0.isAutomated }.count
+        case "predictor": return transactions.contains(where: { $0.date > Date() }) ? 1 : 0
+        default: return unlockedTrophyIDs.contains(trophyID) ? 1 : 0
+        }
+    }
+
+    func progressPercentage(for trophy: Trophy) -> Double {
+        let current = Double(currentProgressValue(for: trophy.id))
+        return min(current / Double(trophy.targetValue), 1.0)
+    }
+}
+
+// MARK: - Autenticazione & Persistenza
+extension CashFlowViewModel {
     func authenticateWithBiometrics() {
         guard useFaceID else { return }
         let context = LAContext()
@@ -231,25 +188,19 @@ class CashFlowViewModel: ObservableObject {
         self.isAuthenticated = true
     }
     
-    func resetAllData() {
+    func deleteFullAccount() {
         transactions.removeAll()
         unlockedTrophyIDs.removeAll()
         statsViewsCount = 0
-        UserDefaults.standard.removeObject(forKey: txKey)
-        UserDefaults.standard.removeObject(forKey: trophyKey)
-    }
-    
-    func deleteFullAccount() {
-        resetAllData()
         currentUser = nil
         isRegistered = false
         isAuthenticated = false
         useFaceID = false
         appTheme = 0
-        UserDefaults.standard.removeObject(forKey: userKey)
+        [txKey, trophyKey, userKey].forEach { UserDefaults.standard.removeObject(forKey: $0) }
     }
     
-    // MARK: - Persistenza
+    // MARK: - Persistence Logic
     private func saveData() {
         if let encoded = try? JSONEncoder().encode(transactions) { UserDefaults.standard.set(encoded, forKey: txKey) }
     }
@@ -259,37 +210,61 @@ class CashFlowViewModel: ObservableObject {
     }
     
     private func saveTrophies() {
-        let array = Array(unlockedTrophyIDs)
-        if let encoded = try? JSONEncoder().encode(array) {
-            UserDefaults.standard.set(encoded, forKey: trophyKey)
-            UserDefaults.standard.synchronize()
-            print("💾 Dati trofei sincronizzati su disco.")
-        }
+        if let encoded = try? JSONEncoder().encode(Array(unlockedTrophyIDs)) { UserDefaults.standard.set(encoded, forKey: trophyKey) }
     }
     
     private func loadData() {
         let storage = UserDefaults.standard
-        
-        // 1. Carica Transazioni
-        if let data = storage.data(forKey: txKey),
-           let decoded = try? JSONDecoder().decode([Transaction].self, from: data) {
-            self.transactions = decoded
-        }
-        
-        // 2. Carica Utente
-        if let data = storage.data(forKey: userKey),
-           let decoded = try? JSONDecoder().decode(User.self, from: data) {
-            self.currentUser = decoded
-        }
-        
-        // 3. Carica Trofei (Punto cruciale per la permanenza)
-        if let data = storage.data(forKey: trophyKey),
-           let decodedArray = try? JSONDecoder().decode([String].self, from: data) {
-            self.unlockedTrophyIDs = Set(decodedArray)
-            print("📖 Trofei ricaricati correttamente: \(self.unlockedTrophyIDs)")
-        }
-        
-        // 4. Esegui check finale
-        checkTransactionTrophies()
+        if let d = storage.data(forKey: txKey), let dec = try? JSONDecoder().decode([Transaction].self, from: d) { self.transactions = dec }
+        if let d = storage.data(forKey: userKey), let dec = try? JSONDecoder().decode(User.self, from: d) { self.currentUser = dec }
+        if let d = storage.data(forKey: trophyKey), let dec = try? JSONDecoder().decode([String].self, from: d) { self.unlockedTrophyIDs = Set(dec) }
     }
+    
+    // MARK: - Computed Properties per la Dashboard
+        // Queste proprietà vengono lette dalla HomeView
+        
+        var totalIncomesAllTime: Double {
+            transactions.filter { $0.type == .income }.reduce(0) { $0 + $1.amount }
+        }
+        
+        var totalExpensesAllTime: Double {
+            transactions.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
+        }
+        
+        var totalBalanceAllTime: Double {
+            totalIncomesAllTime - totalExpensesAllTime
+        }
 }
+
+/*
+ import Foundation
+ import SwiftUI
+ import Combine
+
+ @MainActor
+ class CashFlowViewModel: ObservableObject {
+     // MARK: - Published Properties
+     @Published var transactions: [Transaction] = [] { didSet { saveData(); checkTransactionTrophies() } }
+     @Published var currentUser: User? { didSet { saveUser() } }
+     @Published var isAuthenticated: Bool = false
+     @Published var unlockedTrophyIDs: Set<String> = []
+     
+     // MARK: - AppStorage (Settings & Stats)
+     @AppStorage("statsViewsCount") var statsViewsCount: Int = 0
+     @AppStorage("isRegistered") var isRegistered: Bool = false
+     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = false
+     @AppStorage("useFaceID") var useFaceID: Bool = false { didSet { if useFaceID { unlockTrophy(id: "vault") } } }
+     @AppStorage("appTheme") var appTheme: Int = 0 { didSet { unlockTrophy(id: "chameleon") } }
+     
+     // MARK: - Constants
+     internal let txKey = "SavedTransactions"
+     internal let userKey = "SavedUser"
+     internal let trophyKey = "SavedTrophies"
+     
+     // MARK: - Initialization
+     init() {
+         loadData()
+         processRecurrentTransactions()
+     }
+ }
+*/

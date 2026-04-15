@@ -8,9 +8,6 @@ struct LoginView: View {
     @State private var showError = false
     
     var body: some View {
-        // Creiamo un riferimento locale esplicito
-        let vm = viewModel
-        
         VStack(spacing: 25) {
             headerSection
             
@@ -26,16 +23,15 @@ struct LoginView: View {
             }
             
             if showError {
-                Text("Dati errati")
+                Text("Dati errati o utente non trovato")
                     .foregroundColor(.red)
                     .font(.caption)
             }
             
-            // Sezione pulsanti che usa il riferimento 'vm'
             VStack(spacing: 12) {
                 Button(action: {
-                    // Usando 'vm' invece di 'viewModel', eliminiamo l'errore di subscript
-                    let success = vm.loginUser(email: email, password: password)
+                    // Usiamo direttamente il viewModel
+                    let success = viewModel.loginUser(email: email, password: password)
                     if !success {
                         showError = true
                     }
@@ -47,9 +43,10 @@ struct LoginView: View {
                 .buttonStyle(.borderedProminent)
                 .padding(.horizontal)
                 
-                if vm.useFaceID {
+                // Se il FaceID è attivo, mostriamo il tasto rapido
+                if viewModel.useFaceID {
                     Button(action: {
-                        vm.authenticateWithBiometrics()
+                        viewModel.authenticateWithBiometrics()
                     }) {
                         HStack {
                             Image(systemName: "faceid")
@@ -60,15 +57,16 @@ struct LoginView: View {
             }
             .padding()
             
+            // Tasto di emergenza per lo sviluppo (opzionale)
             Button("Resetta tutto") {
-                vm.deleteFullAccount()
+                viewModel.deleteFullAccount()
             }
             .font(.caption)
             .foregroundColor(.secondary)
         }
         .onAppear {
-            if vm.useFaceID {
-                vm.authenticateWithBiometrics()
+            if viewModel.useFaceID {
+                viewModel.authenticateWithBiometrics()
             }
         }
     }

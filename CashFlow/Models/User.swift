@@ -7,4 +7,9 @@ struct User: Codable {
     var dataNascita: Date
     var email: String
     var password: String
+    
+    // Comodo per mostrare "Matteo Santarelli" nelle View
+    var displayName: String {
+        return "\(nome) \(cognome)"
+    }
 }

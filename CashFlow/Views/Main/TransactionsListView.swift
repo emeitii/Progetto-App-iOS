@@ -14,6 +14,8 @@ struct TransactionsListView: View {
     
     let typeOptions = ["Tutti", "Entrate", "Uscite"]
     
+    // MARK: - Proprietà Calcolate (Logica di Filtro)
+    
     var filteredTransactions: [Transaction] {
         viewModel.transactions.filter { tx in
             let matchesSearch = searchText.isEmpty || tx.title.localizedCaseInsensitiveContains(searchText) || tx.category.rawValue.localizedCaseInsensitiveContains(searchText)
@@ -27,46 +29,17 @@ struct TransactionsListView: View {
         viewModel.transactions.filter { $0.recurrence != .none && !$0.isAutomated }
     }
     
+    // MARK: - Body Principale
+    
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Visualizzazione", selection: $displayMode) {
-                ForEach(DisplayMode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
-            }
-            .pickerStyle(SegmentedPickerStyle()).padding().background(Color(UIColor.systemGroupedBackground))
+            displayModePicker
             
             List {
                 if displayMode == .all {
-                    if filteredTransactions.isEmpty {
-                        emptyStateView
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(Visibility.hidden)
-                    } else {
-                        Section(header: Text(selectedCategoryFilter == nil ? "Tutte le operazioni" : "Filtro: \(selectedCategoryFilter!.rawValue)").padding(.leading, -15)) {
-                            ForEach(filteredTransactions) { tx in
-                                TransactionRow(transaction: tx, vm: viewModel)
-                                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                                    .listRowBackground(Color.clear)
-                                    .listRowSeparator(Visibility.hidden)
-                            }
-                            .onDelete(perform: deleteTransaction)
-                        }
-                    }
+                    historySection
                 } else {
-                    if activeRecurring.isEmpty {
-                        emptyStateRecurring
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(Visibility.hidden)
-                    } else {
-                        Section(header: Text("Piani attivi").padding(.leading, -15)) {
-                            ForEach(activeRecurring) { tx in
-                                TransactionRow(transaction: tx, vm: viewModel)
-                                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                                    .listRowBackground(Color.clear)
-                                    .listRowSeparator(Visibility.hidden)
-                            }
-                            .onDelete(perform: stopRecurringPlan)
-                        }
-                    }
+                    recurringSection
                 }
             }
             .listStyle(.plain)
@@ -81,22 +54,60 @@ struct TransactionsListView: View {
         }
     }
     
-    private func deleteTransaction(at offsets: IndexSet) {
-        viewModel.deleteTransaction(at: offsets)
+    // MARK: - Sottoviste
+    
+    private var displayModePicker: some View {
+        Picker("Visualizzazione", selection: $displayMode) {
+            ForEach(DisplayMode.allCases, id: \.self) { mode in
+                Text(mode.rawValue).tag(mode)
+            }
+        }
+        .pickerStyle(SegmentedPickerStyle())
+        .padding()
+        .background(Color(UIColor.systemGroupedBackground))
     }
     
-    private func stopRecurringPlan(at offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                let idToModify = activeRecurring[index].id
-                if let globalIndex = viewModel.transactions.firstIndex(where: { $0.id == idToModify }) {
-                    viewModel.transactions[globalIndex].recurrence = .none
+    private var historySection: some View {
+        Group {
+            if filteredTransactions.isEmpty {
+                EmptyStateView() // Usiamo il componente centralizzato creato per la Home
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                Section(header: Text(selectedCategoryFilter == nil ? "Tutte le operazioni" : "Filtro: \(selectedCategoryFilter!.rawValue)").padding(.leading, -15)) {
+                    ForEach(filteredTransactions) { tx in
+                        TransactionRow(transaction: tx, viewModel: viewModel)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                    .onDelete(perform: deleteTransaction)
                 }
             }
         }
     }
     
-    // --- COMPONENTI UI RIPRISTINATI ---
+    private var recurringSection: some View {
+        Group {
+            if activeRecurring.isEmpty {
+                emptyStateRecurring
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                Section(header: Text("Piani attivi").padding(.leading, -15)) {
+                    ForEach(activeRecurring) { tx in
+                        TransactionRow(transaction: tx, viewModel: viewModel)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                    .onDelete(perform: stopRecurringPlan)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Componenti UI
     
     private var filterMenu: some View {
         Menu {
@@ -128,17 +139,29 @@ struct TransactionsListView: View {
         }
     }
     
-    private var emptyStateView: some View {
-        VStack(spacing: 15) {
-            Image(systemName: "magnifyingglass").font(.system(size: 50)).foregroundColor(.secondary)
-            Text("Nessun risultato nello storico").font(.headline)
-        }.frame(maxWidth: .infinity).padding(.top, 40)
-    }
-    
     private var emptyStateRecurring: some View {
         VStack(spacing: 15) {
             Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 50)).foregroundColor(.secondary)
             Text("Nessun abbonamento attivo").font(.headline)
-        }.frame(maxWidth: .infinity).padding(.top, 40)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 40)
+    }
+    
+    // MARK: - Azioni
+    
+    private func deleteTransaction(at offsets: IndexSet) {
+        viewModel.deleteTransaction(at: offsets)
+    }
+    
+    private func stopRecurringPlan(at offsets: IndexSet) {
+        withAnimation {
+            for index in offsets {
+                let idToModify = activeRecurring[index].id
+                if let globalIndex = viewModel.transactions.firstIndex(where: { $0.id == idToModify }) {
+                    viewModel.transactions[globalIndex].recurrence = .none
+                }
+            }
+        }
     }
 }
