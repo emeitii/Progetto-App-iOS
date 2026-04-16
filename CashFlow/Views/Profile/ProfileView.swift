@@ -28,23 +28,26 @@ struct ProfileView: View {
     // MARK: - Sottoviste
     
     private var userHeaderSection: some View {
-        Section(header: Text("Profilo")) {
-            HStack {
-                Image(systemName: "person.circle.fill")
-                    .font(.system(size: 50))
-                    .foregroundColor(.blue)
-                
-                VStack(alignment: .leading) {
-                    Text(viewModel.currentUser?.username ?? "Utente")
-                        .font(.headline)
-                    Text(viewModel.currentUser?.email ?? "")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+            Section(header: Text("Profilo")) {
+                // Avvolgiamo il contenuto in un NavigationLink per l'espansione
+                NavigationLink(destination: UserDetailView()) {
+                    HStack {
+                        Image(systemName: "person.circle.fill")
+                            .font(.system(size: 50))
+                            .foregroundColor(.blue)
+                        
+                        VStack(alignment: .leading) {
+                            Text(viewModel.currentUser?.username ?? "Utente")
+                                .font(.headline)
+                            Text(viewModel.currentUser?.email ?? "")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 8)
                 }
             }
-            .padding(.vertical, 8)
         }
-    }
     
     private var progressSection: some View {
         Section(header: Text("Progressi Obiettivi")) {

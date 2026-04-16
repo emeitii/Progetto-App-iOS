@@ -58,20 +58,10 @@ struct HomeView: View {
     
     private var recentTransactionsSection: some View {
         VStack(alignment: .leading, spacing: 15) {
-            HStack {
-                Text("Ultime Operazioni")
-                    .font(.headline)
-                Spacer()
-                NavigationLink(destination: TrophiesView()) {
-                    Label("Obiettivi", systemImage: "trophy.fill")
-                        .font(.caption.bold())
-                        .foregroundColor(.yellow)
-                        .padding(8)
-                        .background(Color.yellow.opacity(0.1))
-                        .cornerRadius(8)
-                }
-            }
-            .padding(.horizontal)
+            // Header sezione semplificato senza tasto Obiettivi
+            Text("Ultime Operazioni")
+                .font(.headline)
+                .padding(.horizontal)
             
             if viewModel.transactions.isEmpty {
                 EmptyStateView()

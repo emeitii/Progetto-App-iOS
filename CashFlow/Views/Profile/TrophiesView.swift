@@ -5,7 +5,7 @@ struct TrophiesView: View {
     
     var body: some View {
         List {
-            statsSummarySection
+            
             
             trophyListSection
         }
@@ -15,24 +15,6 @@ struct TrophiesView: View {
     
     // MARK: - Sottoviste
     
-    private var statsSummarySection: some View {
-        Section {
-            HStack {
-                Spacer()
-                VStack(spacing: 8) {
-                    Text("\(viewModel.unlockedTrophyIDs.count) / \(TrophyData.allTrophies.count)")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
-                        .foregroundColor(.yellow)
-                    
-                    Text("Trofei Sbloccati")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
-            }
-            .padding(.vertical)
-        }
-    }
     
     private var trophyListSection: some View {
         Section {

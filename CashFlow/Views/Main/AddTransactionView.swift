@@ -16,27 +16,39 @@ struct AddTransactionView: View {
     @FocusState private var isInputActive: Bool
     
     var body: some View {
-        Form {
-            detailsSection
+        // Usiamo lo ZStack per sovrapporre un'area di intercettazione invisibile solo quando serve
+        ZStack {
+            Form {
+                detailsSection
+                classificationSection
+                schedulingSection
+                saveButtonSection
+            }
+            .navigationTitle("Aggiungi")
             
-            classificationSection
-            
-            schedulingSection
-            
-            saveButtonSection
-        }
-        .navigationTitle("Aggiungi")
-        .toolbar {
-            keyboardToolbar
+            // Questo "velo" invisibile appare SOLO quando la tastiera è attiva.
+            // Permette di chiudere la tastiera con un tocco singolo e immediato,
+            // senza interferire con i Picker quando la tastiera è già chiusa.
+            if isInputActive {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        isInputActive = false
+                    }
+            }
         }
         .alert("Operazione Registrata", isPresented: $showSuccessAlert) {
             Button("OK", role: .cancel) { resetFields() }
         } message: {
             Text("La transazione è stata aggiunta correttamente.")
         }
+        .onAppear {
+            // La soluzione più fluida su iOS: chiudi mentre trascini
+            UIScrollView.appearance().keyboardDismissMode = .onDrag
+        }
     }
     
-    // MARK: - Sottoviste (UI Sections)
+    // MARK: - Sottoviste
     
     private var detailsSection: some View {
         Section(header: Text("Dettagli Operazione")) {
@@ -68,6 +80,7 @@ struct AddTransactionView: View {
                     Label(category.rawValue, systemImage: category.icon).tag(category)
                 }
             }
+            // Non mettiamo il focus qui, così i picker restano reattivi
         }
     }
     
@@ -96,46 +109,16 @@ struct AddTransactionView: View {
         }
     }
     
-    private var keyboardToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .keyboard) {
-            Spacer()
-            Button("Fine") {
-                isInputActive = false
-            }
-        }
-    }
-    
-    // MARK: - Logic & Helpers
-    
-    private var isFormInvalid: Bool {
-        title.isEmpty || amount.isEmpty
-    }
+    // MARK: - Logic & Helpers (Invariati)
+    private var isFormInvalid: Bool { title.isEmpty || amount.isEmpty }
     
     private func saveAction() {
-        // Pulizia dell'importo per gestire virgole e punti
         let cleanAmount = amount.replacingOccurrences(of: ",", with: ".")
         guard let amountDouble = Double(cleanAmount) else { return }
-        
-        let newTx = Transaction(
-            title: title,
-            amount: amountDouble,
-            date: date,
-            type: selectedType,
-            category: selectedCategory,
-            note: note.isEmpty ? nil : note,
-            recurrence: selectedRecurrence,
-            isAutomated: false,
-            lastGeneratedDate: nil
-        )
-        
-        // Inserimento tramite ViewModel
+        let newTx = Transaction(title: title, amount: amountDouble, date: date, type: selectedType, category: selectedCategory, note: note.isEmpty ? nil : note, recurrence: selectedRecurrence, isAutomated: false, lastGeneratedDate: nil)
         viewModel.transactions.insert(newTx, at: 0)
         viewModel.processRecurrentTransactions()
-        
-        // Feedback aptico (vibrazione leggera)
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
-        
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         showSuccessAlert = true
     }
     
