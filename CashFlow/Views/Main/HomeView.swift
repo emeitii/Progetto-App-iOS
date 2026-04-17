@@ -52,13 +52,13 @@ struct HomeView: View {
                 recentTransactionsSection
             }
         }
-        .navigationTitle("Dashboard")
+        .navigationTitle("Home")
+        .scrollDisabled(true)
         .background(Color(UIColor.systemGroupedBackground))
     }
     
     private var recentTransactionsSection: some View {
         VStack(alignment: .leading, spacing: 15) {
-            // Header sezione semplificato senza tasto Obiettivi
             Text("Ultime Operazioni")
                 .font(.headline)
                 .padding(.horizontal)
@@ -66,16 +66,17 @@ struct HomeView: View {
             if viewModel.transactions.isEmpty {
                 EmptyStateView()
             } else {
-                VStack(spacing: 0) {
-                    ForEach(viewModel.transactions.prefix(5)) { tx in
+                // Usiamo una VStack con spacing per distanziare le card
+                VStack(spacing: 12) {
+                    ForEach(viewModel.transactions.prefix(4)) { tx in
                         TransactionRow(transaction: tx, viewModel: viewModel)
-                        if tx.id != viewModel.transactions.prefix(5).last?.id {
-                            Divider().padding(.leading, 70)
-                        }
+                            // Ogni riga diventa una card indipendente
+                            .background(Color(UIColor.secondarySystemGroupedBackground))
+                            .cornerRadius(12)
+                            // Ombra leggera per dare profondità (opzionale, per l'aesthetic)
+                            .shadow(color: Color.black.opacity(0.02), radius: 5, x: 0, y: 2)
                     }
                 }
-                .background(Color(UIColor.secondarySystemGroupedBackground))
-                .cornerRadius(12)
                 .padding(.horizontal)
             }
         }

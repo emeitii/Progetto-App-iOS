@@ -7,6 +7,7 @@ struct User: Codable {
     var dataNascita: Date
     var email: String
     var password: String
+    var notificationsEnabled: Bool = false
     
     // Comodo per mostrare "Matteo Santarelli" nelle View
     var displayName: String {

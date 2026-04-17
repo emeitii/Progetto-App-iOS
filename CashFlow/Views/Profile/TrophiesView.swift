@@ -10,6 +10,7 @@ struct TrophiesView: View {
             trophyListSection
         }
         .navigationTitle("Trofei")
+        .navigationBarTitleDisplayMode(.inline)
         .listStyle(InsetGroupedListStyle())
     }
     

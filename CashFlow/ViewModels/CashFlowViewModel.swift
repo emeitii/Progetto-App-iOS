@@ -201,19 +201,19 @@ extension CashFlowViewModel {
     }
     
     // MARK: - Persistence Logic
-    private func saveData() {
+    func saveData() {
         if let encoded = try? JSONEncoder().encode(transactions) { UserDefaults.standard.set(encoded, forKey: txKey) }
     }
     
-    private func saveUser() {
+    func saveUser() {
         if let encoded = try? JSONEncoder().encode(currentUser) { UserDefaults.standard.set(encoded, forKey: userKey) }
     }
     
-    private func saveTrophies() {
+    func saveTrophies() {
         if let encoded = try? JSONEncoder().encode(Array(unlockedTrophyIDs)) { UserDefaults.standard.set(encoded, forKey: trophyKey) }
     }
     
-    private func loadData() {
+    func loadData() {
         let storage = UserDefaults.standard
         if let d = storage.data(forKey: txKey), let dec = try? JSONDecoder().decode([Transaction].self, from: d) { self.transactions = dec }
         if let d = storage.data(forKey: userKey), let dec = try? JSONDecoder().decode(User.self, from: d) { self.currentUser = dec }

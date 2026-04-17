@@ -24,6 +24,7 @@ struct AddTransactionView: View {
                 schedulingSection
                 saveButtonSection
             }
+            .scrollDisabled(true)
             .navigationTitle("Aggiungi")
             
             // Questo "velo" invisibile appare SOLO quando la tastiera è attiva.

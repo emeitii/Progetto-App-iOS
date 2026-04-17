@@ -7,10 +7,9 @@ struct StatsView: View {
     @State private var selectedType: TransactionType = .expense
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: 25) {
-                
-                // 1. Selettore Temporale
+        VStack(spacing: 0) {
+            // --- AREA FISSA (Header) ---
+            VStack(spacing: 15) {
                 Picker("Periodo", selection: $selectedFilter) {
                     ForEach(TimeFilter.allCases, id: \.self) { filter in
                         Text(filter.rawValue).tag(filter)
@@ -18,51 +17,60 @@ struct StatsView: View {
                 }
                 .pickerStyle(SegmentedPickerStyle())
                 .padding(.horizontal)
+                .padding(.top, 10) // Un po' di respiro dal titolo
                 .onChange(of: selectedFilter) { _ in
                     viewModel.unlockTrophy(id: "analyst")
                 }
-                
-                // 2. Riepilogo Finanziario (Cards + Bilancio)
-                VStack(spacing: 15) {
-                    HStack(spacing: 15) {
-                        SummaryMiniCard(
-                            title: "Entrate \(selectedFilter.rawValue)",
-                            value: viewModel.totalIncomes(for: selectedFilter),
-                            color: .green,
-                            viewModel: viewModel
-                        )
-                        SummaryMiniCard(
-                            title: "Uscite \(selectedFilter.rawValue)",
-                            value: viewModel.totalExpenses(for: selectedFilter),
-                            color: .red,
-                            viewModel: viewModel
-                        )
-                    }
+            }
+            .padding(.bottom, 15)
+            .background(Color(UIColor.systemGroupedBackground)) // Colore identico allo sfondo per continuità
+            
+            // --- AREA SCORREVOLE (Contenuto) ---
+            ScrollView {
+                VStack(spacing: 25) {
                     
-                    bilancioCard
-                }
-                .padding(.horizontal)
-                
-                // 3. Grafico a Torta
-                VStack(alignment: .leading, spacing: 15) {
-                    Text("Composizione \(selectedType == .expense ? "Spese" : "Entrate")")
-                        .font(.headline)
-                        .padding(.horizontal)
-                    
-                    Picker("Tipo", selection: $selectedType) {
-                        Text("Uscite").tag(TransactionType.expense)
-                        Text("Entrate").tag(TransactionType.income)
+                    // 1. Riepilogo Finanziario (Cards + Bilancio)
+                    VStack(spacing: 15) {
+                        HStack(spacing: 15) {
+                            SummaryMiniCard(
+                                title: "Entrate \(selectedFilter.rawValue)",
+                                value: viewModel.totalIncomes(for: selectedFilter),
+                                color: .green,
+                                viewModel: viewModel
+                            )
+                            SummaryMiniCard(
+                                title: "Uscite \(selectedFilter.rawValue)",
+                                value: viewModel.totalExpenses(for: selectedFilter),
+                                color: .red,
+                                viewModel: viewModel
+                            )
+                        }
+                        
+                        bilancioCard
                     }
-                    .pickerStyle(SegmentedPickerStyle())
                     .padding(.horizontal)
                     
-                    chartSection
+                    // 2. Grafico a Torta
+                    VStack(alignment: .leading, spacing: 15) {
+                        Text("Composizione \(selectedType == .expense ? "Spese" : "Entrate")")
+                            .font(.headline)
+                            .padding(.horizontal)
+                        
+                        Picker("Tipo", selection: $selectedType) {
+                            Text("Uscite").tag(TransactionType.expense)
+                            Text("Entrate").tag(TransactionType.income)
+                        }
+                        .pickerStyle(SegmentedPickerStyle())
+                        .padding(.horizontal)
+                        
+                        chartSection
+                    }
+                    
+                    // 3. Lista Dettaglio Categorie
+                    categoryDetailList
                 }
-                
-                // 4. Lista Dettaglio Categorie
-                categoryDetailList
+                .padding(.top, 10) // Margine tra selettore fisso e prima card
             }
-            .padding(.top)
         }
         .navigationTitle("Analisi")
         .background(Color(UIColor.systemGroupedBackground))

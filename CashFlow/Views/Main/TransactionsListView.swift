@@ -5,6 +5,7 @@ struct TransactionsListView: View {
     @State private var searchText = ""
     @State private var selectedTypeFilter: String = "Tutti"
     @State private var selectedCategoryFilter: Category? = nil
+    @State private var selectedRecurrenceFilter: Recurrence? = nil // Filtro ricorrenza
     @State private var displayMode: DisplayMode = .all
     
     enum DisplayMode: String, CaseIterable {
@@ -74,7 +75,7 @@ struct TransactionsListView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             } else {
-                Section(header: Text(selectedCategoryFilter == nil ? "Tutte le operazioni" : "Filtro: \(selectedCategoryFilter!.rawValue)").padding(.leading, -15)) {
+                Section(header: Text(selectedCategoryFilter == nil ? "Tutte le operazioni" : "Filtro: \(selectedCategoryFilter!.rawValue)").padding(.leading, -1)) {
                     ForEach(filteredTransactions) { tx in
                         TransactionRow(transaction: tx, viewModel: viewModel)
                             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
@@ -94,7 +95,7 @@ struct TransactionsListView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             } else {
-                Section(header: Text("Piani attivi").padding(.leading, -15)) {
+                Section(header: Text("Piani attivi").padding(.leading, -1)) {
                     ForEach(activeRecurring) { tx in
                         TransactionRow(transaction: tx, viewModel: viewModel)
                             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
@@ -125,6 +126,15 @@ struct TransactionsListView: View {
                     }
                 }
             }
+            Menu("Ricorrenza") {
+                            Button("Tutte le frequenze") { selectedRecurrenceFilter = nil }
+                            Divider()
+                            ForEach(Recurrence.allCases, id: \.self) { rec in
+                                if rec != .none {
+                                    Button(rec.rawValue) { selectedRecurrenceFilter = rec }
+                                }
+                            }
+                        }
             Divider()
             Button(role: .destructive) {
                 selectedTypeFilter = "Tutti"

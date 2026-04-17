@@ -14,6 +14,7 @@ struct ProfileView: View {
             
             dangerSection
         }
+        .scrollDisabled(true)
         .navigationTitle("Profilo")
         .alert("Sei sicuro?", isPresented: $showDeleteAlert) {
             Button("Annulla", role: .cancel) { }
@@ -67,17 +68,56 @@ struct ProfileView: View {
     
     private var settingsSection: some View {
         Section(header: Text("Impostazioni")) {
-            // Usiamo un Binding esplicito per evitare errori di compilazione sul viewModel
+            
+            // 1. SWITCH NOTIFICHE (Nuovo)
+            Toggle(isOn: Binding(
+                get: { viewModel.currentUser?.notificationsEnabled ?? false },
+                set: { newValue in
+                    // Aggiorna il valore nel modello
+                    viewModel.currentUser?.notificationsEnabled = newValue
+                    
+                    // Gestione tecnica delle notifiche
+                    if newValue {
+                        NotificationManager.instance.requestAuthorization { granted in
+                            if granted {
+                                NotificationManager.instance.scheduleNotifications()
+                            } else {
+                                // Se i permessi sono negati, riporta lo switch a spento
+                                DispatchQueue.main.async {
+                                    viewModel.currentUser?.notificationsEnabled = false
+                                    viewModel.saveUser()
+                                }
+                            }
+                        }
+                    } else {
+                        NotificationManager.instance.cancelNotifications()
+                    }
+                    
+                    // Salva la scelta dell'utente
+                    viewModel.saveUser()
+                }
+            )) {
+                Label("Promemoria Spese", systemImage: "bell.badge")
+            }
+
+            // 2. FACE ID (Esistente)
             Toggle(isOn: Binding(
                 get: { viewModel.useFaceID },
-                set: { viewModel.useFaceID = $0 }
+                set: {
+                    viewModel.useFaceID = $0
+                    viewModel.saveUser() // Salva la preferenza
+                }
             )) {
                 Label("Proteggi con FaceID", systemImage: "faceid")
             }
             
+            // 3. TEMA APP (Esistente)
             Picker(selection: Binding(
                 get: { viewModel.appTheme },
-                set: { viewModel.appTheme = $0 }
+                set: {
+                    viewModel.appTheme = $0
+                    viewModel.saveUser() // Salva la preferenza
+                }
             ), label: Label("Tema App", systemImage: "paintpalette")) {
                 Text("Sistema").tag(0)
                 Text("Chiaro").tag(1)
