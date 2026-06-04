@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Combine
 import LocalAuthentication
+import UserNotifications // NECESSARIO per gestire i permessi
 
 @MainActor
 class CashFlowViewModel: ObservableObject {
@@ -117,18 +118,35 @@ extension CashFlowViewModel {
     }
 }
 
-// MARK: - Sistema Trofei
+// MARK: - Sistema Trofei & Notifiche
 extension CashFlowViewModel {
+    
+    // NUOVA FUNZIONE: Richiesta Notifiche + Trofeo Postino
+    func requestNotificationPermission() {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            if granted {
+                Task { @MainActor in
+                    self.notificationsEnabled = true
+                    self.unlockTrophy(id: "postino")
+                }
+            }
+        }
+    }
+
     func unlockTrophy(id: String) {
         if !unlockedTrophyIDs.contains(id) {
             unlockedTrophyIDs.insert(id)
             saveTrophies()
+            // Haptic Feedback per lo sblocco
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(.success)
         }
     }
     
     func trackStatsView() {
         statsViewsCount += 1
-        if statsViewsCount >= 5 { unlockTrophy(id: "visionary") }
+        if statsViewsCount >= 50 { unlockTrophy(id: "visionary") }
     }
     
     private func checkTransactionTrophies() {
@@ -149,6 +167,8 @@ extension CashFlowViewModel {
         case "big_money": return transactions.contains(where: { $0.amount >= 5000 }) ? 1 : 0
         case "visionary": return statsViewsCount
         case "vault": return useFaceID ? 1 : 0
+        case "chameleon": return appTheme != 0 ? 1 : 0
+        case "postino": return notificationsEnabled ? 1 : 0 // Controllo per il nuovo trofeo
         case "swiss_watch": return transactions.filter { $0.recurrence != .none && !$0.isAutomated }.count
         case "predictor": return transactions.contains(where: { $0.date > Date() }) ? 1 : 0
         default: return unlockedTrophyIDs.contains(trophyID) ? 1 : 0
@@ -196,6 +216,7 @@ extension CashFlowViewModel {
         isRegistered = false
         isAuthenticated = false
         useFaceID = false
+        notificationsEnabled = false
         appTheme = 0
         [txKey, trophyKey, userKey].forEach { UserDefaults.standard.removeObject(forKey: $0) }
     }
@@ -215,25 +236,38 @@ extension CashFlowViewModel {
     
     func loadData() {
         let storage = UserDefaults.standard
-        if let d = storage.data(forKey: txKey), let dec = try? JSONDecoder().decode([Transaction].self, from: d) { self.transactions = dec }
-        if let d = storage.data(forKey: userKey), let dec = try? JSONDecoder().decode(User.self, from: d) { self.currentUser = dec }
-        if let d = storage.data(forKey: trophyKey), let dec = try? JSONDecoder().decode([String].self, from: d) { self.unlockedTrophyIDs = Set(dec) }
+        
+        // 1. Carica prima i trofei memorizzati in passato
+        if let d = storage.data(forKey: trophyKey),
+           let dec = try? JSONDecoder().decode([String].self, from: d) {
+            self.unlockedTrophyIDs = Set(dec)
+        }
+        
+        // 2. Carica l'utente
+        if let d = storage.data(forKey: userKey),
+           let dec = try? JSONDecoder().decode(User.self, from: d) {
+            self.currentUser = dec
+        }
+        
+        // 3. Carica le transazioni per ultime
+        if let d = storage.data(forKey: txKey),
+           let dec = try? JSONDecoder().decode([Transaction].self, from: d) {
+            self.transactions = dec
+        }
     }
     
     // MARK: - Computed Properties per la Dashboard
-        // Queste proprietà vengono lette dalla HomeView
-        
-        var totalIncomesAllTime: Double {
-            transactions.filter { $0.type == .income }.reduce(0) { $0 + $1.amount }
-        }
-        
-        var totalExpensesAllTime: Double {
-            transactions.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
-        }
-        
-        var totalBalanceAllTime: Double {
-            totalIncomesAllTime - totalExpensesAllTime
-        }
+    var totalIncomesAllTime: Double {
+        transactions.filter { $0.type == .income }.reduce(0) { $0 + $1.amount }
+    }
+    
+    var totalExpensesAllTime: Double {
+        transactions.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
+    }
+    
+    var totalBalanceAllTime: Double {
+        totalIncomesAllTime - totalExpensesAllTime
+    }
 }
 
 /*

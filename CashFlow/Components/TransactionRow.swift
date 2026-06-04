@@ -36,10 +36,11 @@ struct TransactionRow: View {
             Spacer()
             
             VStack(alignment: .trailing, spacing: 4) {
-                Text(viewModel.formatCurrency(transaction.amount))
+                // Mostra + o - in base al tipo, seguito dal valore formattato
+                Text("\(transaction.type == .income ? "+" : "-") \(viewModel.formatCurrency(transaction.amount))")
                     .font(.body)
                     .bold()
-                    .foregroundColor(transaction.type == .income ? .green : .primary)
+                    .foregroundColor(.primary)
                 
                 HStack(spacing: 4) {
                     if transaction.recurrence != .none {

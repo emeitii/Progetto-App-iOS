@@ -27,7 +27,15 @@ struct TransactionsListView: View {
     }
     
     var activeRecurring: [Transaction] {
-        viewModel.transactions.filter { $0.recurrence != .none && !$0.isAutomated }
+        viewModel.transactions.filter { tx in
+            let isRecurring = tx.recurrence != .none && !tx.isAutomated
+            let matchesSearch = searchText.isEmpty || tx.title.localizedCaseInsensitiveContains(searchText)
+            let matchesType = selectedTypeFilter == "Tutti" || (selectedTypeFilter == "Entrate" && tx.type == .income) || (selectedTypeFilter == "Uscite" && tx.type == .expense)
+            let matchesCategory = selectedCategoryFilter == nil || tx.category == selectedCategoryFilter
+            let matchesRecurrence = selectedRecurrenceFilter == nil || tx.recurrence == selectedRecurrenceFilter
+            
+            return isRecurring && matchesSearch && matchesType && matchesCategory && matchesRecurrence
+        }
     }
     
     // MARK: - Body Principale
@@ -36,6 +44,34 @@ struct TransactionsListView: View {
         VStack(spacing: 0) {
             displayModePicker
             
+            // NUOVA BARRA DI RICERCA + FILTRO
+            HStack(spacing: 12) {
+                // Barra di ricerca manuale
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
+                    
+                    TextField("Cerca...", text: $searchText)
+                        .submitLabel(.search)
+                    
+                    if !searchText.isEmpty {
+                        Button(action: { searchText = "" }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .padding(8)
+                .background(Color(UIColor.secondarySystemGroupedBackground))
+                .cornerRadius(10)
+                
+                // Tasto Filtro posizionato a destra della barra
+                filterMenu
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 10)
+            .background(Color(UIColor.systemGroupedBackground))
+
             List {
                 if displayMode == .all {
                     historySection
@@ -47,12 +83,6 @@ struct TransactionsListView: View {
             .background(Color(UIColor.systemGroupedBackground))
         }
         .navigationTitle("Movimenti")
-        .searchable(text: $searchText, prompt: "Cerca...")
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                if displayMode == .all { filterMenu }
-            }
-        }
     }
     
     // MARK: - Sottoviste
@@ -112,6 +142,7 @@ struct TransactionsListView: View {
     
     private var filterMenu: some View {
         Menu {
+            // Contenuto logico originale
             Menu("Tipo") {
                 Picker("Tipo", selection: $selectedTypeFilter) {
                     ForEach(typeOptions, id: \.self) { opt in Text(opt).tag(opt) }
@@ -139,23 +170,51 @@ struct TransactionsListView: View {
             Button(role: .destructive) {
                 selectedTypeFilter = "Tutti"
                 selectedCategoryFilter = nil
+                selectedRecurrenceFilter = nil
                 searchText = ""
             } label: {
                 Label("Reset Filtri", systemImage: "arrow.counterclockwise")
             }
         } label: {
-            Image(systemName: selectedTypeFilter == "Tutti" && selectedCategoryFilter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                .foregroundColor(.blue)
+            // Nuova Estetica: Cerchio bianco con Logo
+            let isFilterActive = selectedTypeFilter != "Tutti" || selectedCategoryFilter != nil || selectedRecurrenceFilter != nil
+            
+            ZStack {
+                Circle()
+                    .fill(Color(UIColor.secondarySystemGroupedBackground))
+                    .frame(width: 40, height: 40)
+                    //.shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+                
+                Image(systemName: isFilterActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(.blue)
+            }
         }
     }
-    
+
     private var emptyStateRecurring: some View {
-        VStack(spacing: 15) {
-            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 50)).foregroundColor(.secondary)
-            Text("Nessun abbonamento attivo").font(.headline)
+        VStack(spacing: 20) {
+            // Icona più grande e stilizzata per l'empty state
+            ZStack {
+                Circle()
+                    .fill(Color.gray.opacity(0.1))
+                    .frame(width: 100, height: 100)
+                
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 40))
+                    .foregroundColor(.secondary)
+            }
+            
+            Text("Nessun abbonamento attivo")
+                .font(.headline)
+                .foregroundColor(.primary)
+            
+            Text("I tuoi piani ricorrenti appariranno qui.")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 40)
+        .padding(.top, 60)
     }
     
     // MARK: - Azioni

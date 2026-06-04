@@ -89,7 +89,11 @@ struct ProfileView: View {
                                 }
                             }
                         }
+                        // Chiama la funzione che gestisce permessi E trofeo
+                        viewModel.requestNotificationPermission()
                     } else {
+                        // Logica per disattivare (opzionale, se hai NotificationManager)
+                        viewModel.notificationsEnabled = false
                         NotificationManager.instance.cancelNotifications()
                     }
                     
