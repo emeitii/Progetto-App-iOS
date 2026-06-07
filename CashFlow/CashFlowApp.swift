@@ -20,7 +20,7 @@ struct CashFlowApp: App {
             .preferredColorScheme(
                 viewModel.appTheme == 0 ? nil : (viewModel.appTheme == 1 ? .light : .dark)
             )
-            .onChange(of: scenePhase) { newPhase in
+            .onChange(of: scenePhase) {oldPhase, newPhase in
                 if newPhase == .active {
                     viewModel.processRecurrentTransactions()
                 }

@@ -269,36 +269,3 @@ extension CashFlowViewModel {
         totalIncomesAllTime - totalExpensesAllTime
     }
 }
-
-/*
- import Foundation
- import SwiftUI
- import Combine
-
- @MainActor
- class CashFlowViewModel: ObservableObject {
-     // MARK: - Published Properties
-     @Published var transactions: [Transaction] = [] { didSet { saveData(); checkTransactionTrophies() } }
-     @Published var currentUser: User? { didSet { saveUser() } }
-     @Published var isAuthenticated: Bool = false
-     @Published var unlockedTrophyIDs: Set<String> = []
-     
-     // MARK: - AppStorage (Settings & Stats)
-     @AppStorage("statsViewsCount") var statsViewsCount: Int = 0
-     @AppStorage("isRegistered") var isRegistered: Bool = false
-     @AppStorage("notificationsEnabled") var notificationsEnabled: Bool = false
-     @AppStorage("useFaceID") var useFaceID: Bool = false { didSet { if useFaceID { unlockTrophy(id: "vault") } } }
-     @AppStorage("appTheme") var appTheme: Int = 0 { didSet { unlockTrophy(id: "chameleon") } }
-     
-     // MARK: - Constants
-     internal let txKey = "SavedTransactions"
-     internal let userKey = "SavedUser"
-     internal let trophyKey = "SavedTrophies"
-     
-     // MARK: - Initialization
-     init() {
-         loadData()
-         processRecurrentTransactions()
-     }
- }
-*/
