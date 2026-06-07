@@ -48,7 +48,7 @@ extension CashFlowViewModel {
             
             var referenceDate = tx.lastGeneratedDate ?? tx.date
             while let nextDate = calculateNextDate(from: referenceDate, recurrence: tx.recurrence), nextDate <= now {
-                let autoTx = Transaction(title: tx.title, amount: tx.amount, date: nextDate, type: tx.type, category: tx.category, note: "Ricorrenza automatica", recurrence: .none, isAutomated: true)
+                let autoTx = Transaction(title: tx.title, amount: tx.amount, date: nextDate, type: tx.type, category: tx.category, recurrence: .none, isAutomated: true)
                 newTransactions.append(autoTx)
                 referenceDate = nextDate
                 transactions[i].lastGeneratedDate = nextDate

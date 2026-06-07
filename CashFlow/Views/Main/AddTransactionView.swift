@@ -10,7 +10,6 @@ struct AddTransactionView: View {
     @State private var selectedCategory: Category = .general
     @State private var selectedRecurrence: Recurrence = .none
     @State private var date = Date()
-    @State private var note = ""
     
     @State private var showSuccessAlert = false
     @FocusState private var isInputActive: Bool
@@ -116,7 +115,7 @@ struct AddTransactionView: View {
     private func saveAction() {
         let cleanAmount = amount.replacingOccurrences(of: ",", with: ".")
         guard let amountDouble = Double(cleanAmount) else { return }
-        let newTx = Transaction(title: title, amount: amountDouble, date: date, type: selectedType, category: selectedCategory, note: note.isEmpty ? nil : note, recurrence: selectedRecurrence, isAutomated: false, lastGeneratedDate: nil)
+        let newTx = Transaction(title: title, amount: amountDouble, date: date, type: selectedType, category: selectedCategory, recurrence: selectedRecurrence, isAutomated: false, lastGeneratedDate: nil)
         viewModel.transactions.insert(newTx, at: 0)
         viewModel.processRecurrentTransactions()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -127,6 +126,8 @@ struct AddTransactionView: View {
         title = ""
         amount = ""
         date = Date()
+        selectedType = .expense
+        selectedCategory = .general
         selectedRecurrence = .none
         isInputActive = false
     }
